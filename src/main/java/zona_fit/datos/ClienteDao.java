@@ -47,31 +47,102 @@ public class ClienteDao implements IClienteDao{
 
     @Override
     public boolean buscarClientePorID(Cliente cliente) {
+        PreparedStatement ps; // Este objeto me sirve para armar y ejecutar los querys en my sql
+        ResultSet rs;  //Es una lista, en donde se van a almacenar los datos encontrados
+        Connection con = Conexion.getConnection();
+        String sql = "SELECT * FROM cliente WHERE id = ?";
+        try{
+            ps = con.prepareStatement(sql);
+            ps.setInt(1, cliente.getId());
+            rs = ps.executeQuery();
+            if (rs.next()){
+                cliente.setNombre(rs.getString("nombre"));
+                cliente.setApellido(rs.getString("apellido"));
+                cliente.setMembresia(rs.getInt("membresia"));
+                return true;
+            }
+        } catch (Exception e) {
+            System.out.println("Error al recuperar el cliente por ID: "+e.getMessage());;
+        }finally {
+            try {
+                con.close();
+            } catch (SQLException e) {
+                System.out.println("Error al cerrar conexión");
+            }
+        }
         return false;
     }
 
     @Override
     public boolean agregarCliente(Cliente cliente) {
+        PreparedStatement ps ;
+        Connection con= Conexion.getConnection();
+        String sql = "INSERT INTO cliente (nombre,apellido,membresia) VALUES (?,?,?)";
+        try{
+            ps = con.prepareStatement(sql);
+            ps.setString(1,cliente.getNombre());
+            ps.setString(2, cliente.getApellido());
+            ps.setInt(3,cliente.getMembresia());
+            ps.execute();
+            return true;
+        } catch (Exception e) {
+            System.out.println("Error al crear el Cliente: "+e.getMessage());
+        }finally {
+            try{
+                con.close();
+            } catch (SQLException e) {
+                System.out.println("Error al cerrar la conexión");
+            }
+        }
         return false;
     }
 
     @Override
     public boolean modificarCliente(Cliente cliente) {
+        PreparedStatement ps;
+        Connection con = Conexion.getConnection();
+        String sql = "UPDATE cliente SET nombre = ?, apellido=?, membresia =? WHERE id=?";
+        try{
+            ps = con.prepareStatement(sql);
+            ps.setString(1,cliente.getNombre());
+            ps.setString(2,cliente.getApellido());
+            ps.setInt(3,cliente.getMembresia());
+            ps.setInt(4,cliente.getId());
+            ps.execute();
+            return true;
+        } catch (SQLException e) {
+            System.out.println("Error al modificar el cliente: "+e.getMessage());
+        }finally {
+            try {
+                con.close();
+            } catch (SQLException e) {
+                System.out.println("Error al cerrar la conexión");
+            }
+        }
         return false;
     }
 
     @Override
     public boolean eliminarCliente(Cliente cliente) {
+        PreparedStatement ps ;
+        Connection con = Conexion.getConnection();
+        String sql = "DELETE FROM cliente WHERE id = ?";
+        try{
+            ps = con.prepareStatement(sql);
+            ps.setInt(1,cliente.getId());
+            int colAfectadas= ps.executeUpdate();
+            if(colAfectadas>0){
+                return true;
+            }
+        } catch (Exception e) {
+            System.out.println("Error al eliminar el cliente");
+        }finally {
+            try{
+                con.close();
+            } catch (SQLException e) {
+                System.out.println("Error al cerrar la conexion");
+            }
+        }
         return false;
-    }
-
-    public static void main(String[] args) {
-        IClienteDao clienteDao = new ClienteDao();
-        Scanner scan = new Scanner(System.in);
-        System.out.print("presione enter para traer la lista de clientes :");
-        scan.nextLine();
-        System.out.println("Mostrar lista de clientes");
-        List<Cliente> clientes = clienteDao.listarClientes();
-        clientes.forEach(System.out::println);
     }
 }
